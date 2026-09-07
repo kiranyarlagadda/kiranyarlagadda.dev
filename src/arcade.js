@@ -59,6 +59,16 @@ GAME_ICONS.draughts = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidd
   <circle cx="32" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="2" opacity="0.6" />
 </svg>`;
 
+// Blueprint: a tower crane, drawn the way the game draws everything, line
+// work only. Mast, jib, a brace, the cable, and the hook it swings.
+GAME_ICONS.blueprint = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+  <path d="M20 50 L20 12 M20 14 L50 14 M20 22 L30 14"
+    fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M46 14 L46 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  <path d="M46 32 q0 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+  <rect x="13" y="50" width="14" height="5" rx="1.5" fill="currentColor" />
+</svg>`;
+
 const DEFAULT_ICON = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
   <circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.6" />
 </svg>`;
@@ -377,7 +387,12 @@ function buildControls(schema) {
   const entries = Object.entries(schema ?? {})
     // Raw pointer capture is desktop-only, so there is nothing for a touch
     // visitor to switch here. Drop the row rather than show a dead control.
-    .filter(([key]) => !(isTouch && key === 'input'));
+    .filter(([key]) => !(isTouch && key === 'input'))
+    // `nick` is the wire attribute behind the `name` control below, not its
+    // own row: Blueprint's `name` param wants the label "Name" but the
+    // element already owns the `name` attribute to pick the game, so the
+    // stored option and its control both write to `nick` instead.
+    .filter(([key]) => key !== 'nick');
 
   controlsEl.replaceChildren(...entries.map(([key, spec]) => {
     const row = document.createElement('label');
@@ -391,7 +406,8 @@ function buildControls(schema) {
     const readout = document.createElement('output');
     readout.className = 'control-value';
 
-    const current = stage.getAttribute(key);
+    const attr = key === 'name' ? 'nick' : key;
+    const current = stage.getAttribute(attr);
     let input;
 
     if (spec.type === 'select') {
@@ -412,6 +428,13 @@ function buildControls(schema) {
       input.type = 'checkbox';
       input.checked = (current ?? String(spec.default)) !== 'false';
       readout.textContent = input.checked ? 'on' : 'off';
+    } else if (spec.type === 'string') {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'control-text';
+      input.value = current ?? String(spec.default ?? '');
+      input.placeholder = String(spec.default ?? '');
+      readout.textContent = '';
     } else {
       // 'number': every numeric param the aim game declares is bounded, so a
       // slider reads better than a bare number box.
@@ -430,14 +453,16 @@ function buildControls(schema) {
 
     const showValue = () => {
       if (spec.type === 'boolean') readout.textContent = input.checked ? 'on' : 'off';
-      else if (spec.type !== 'select') readout.textContent = input.value;
+      else if (spec.type !== 'select' && spec.type !== 'string') readout.textContent = input.value;
     };
 
-    input.addEventListener('input', () => {
+    // A text field commits on change, like the demo's; every other control
+    // already tracks continuously and should keep doing so.
+    input.addEventListener(spec.type === 'string' ? 'change' : 'input', () => {
       showValue();
       // Setting the attribute is what drives the game: the element watches
       // its own attributes and forwards changes through to the game state.
-      stage.setAttribute(key, readValue());
+      stage.setAttribute(attr, readValue());
       if (key === 'input') refreshDependentControls();
     });
 
