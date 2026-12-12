@@ -62,8 +62,15 @@ To publish a new arcade version on the site:
 4. Run `npm run build` and test `/arcade/` and `/projects.html`.
 5. Commit the package files and regenerated `assets/*.js` together.
 
-The shell builds its tab bar from the package's `GAME_NAMES` export and its
-controls from what each game reports, so a new game needs no change here.
+The cabinet lists registered games from `GAME_NAMES` and `GAME_INFO`.
+Arrow keys or the deck buttons select a game. Enter or Start launches it.
+Back restores selection. The sound switch is optional.
+
+For a live preview against a local Arcade checkout, run
+`node tools/arcade-preview.mjs ../arcade` from the site root and open
+[the cabinet](http://127.0.0.1:5197/arcade/). Pass your checkout path as
+the argument. The preview uses the game's ES modules directly and leaves
+the lockfile and built production assets alone.
 
 ## Adding a project to /projects.html
 

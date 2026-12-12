@@ -1,42 +1,9 @@
+import { illustration } from './cabinet-art.js';
 import { bindSound, cue, soundEnabled } from './cabinet-sound.js';
 import { GAME_NAMES, GAME_INFO } from 'arcade';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const GAME_ICONS = {
-  aim: `<svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
-    <circle cx="16" cy="16" r="4.6" fill="#5c6478" />
-    <circle cx="32" cy="16" r="4.6" fill="#5c6478" />
-    <circle cx="48" cy="16" r="4.6" fill="#5c6478" />
-    <circle cx="16" cy="32" r="4.6" fill="#5c6478" />
-    <circle cx="48" cy="32" r="4.6" fill="#5c6478" />
-    <circle cx="16" cy="48" r="4.6" fill="#5c6478" />
-    <circle cx="32" cy="48" r="4.6" fill="#5c6478" />
-    <circle cx="48" cy="48" r="4.6" fill="#5c6478" />
-    <circle cx="32" cy="32" r="4.6" fill="#ffb454" />
-    <circle cx="32" cy="32" r="8" fill="none" stroke="#ffb454" stroke-opacity="0.45" stroke-width="1.8" />
-  </svg>`,
-  chess: `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-    <path d="M16 46 L20 22 L27 33 L32 18 L37 33 L44 22 L48 46 Z"
-      fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
-    <rect x="15" y="46" width="34" height="6" rx="1.5" fill="currentColor" />
-  </svg>`,
-};
-
-// Draughts: the disc from the design sheet, two turned rings.
-GAME_ICONS.draughts = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-  <circle cx="32" cy="32" r="19" fill="none" stroke="currentColor" stroke-width="2.6" />
-  <circle cx="32" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="2" opacity="0.6" />
-</svg>`;
-
-// Blueprint: a tower crane, drawn the way the game draws everything, line
-// work only. Mast, jib, a brace, the cable, and the hook it swings.
-GAME_ICONS.blueprint = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-  <path d="M20 50 L20 12 M20 14 L50 14 M20 22 L30 14"
-    fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M46 14 L46 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-  <path d="M46 32 q0 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
-  <rect x="13" y="50" width="14" height="5" rx="1.5" fill="currentColor" />
-</svg>`;
+const GAME_ICONS = {};
 
 // Keep the small selector marks separate from lazy game modules.
 const mark = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -87,6 +54,16 @@ const byId = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 bindSound(byId('cabSound'));
 let selected = 0;
+try {
+  selected = Math.max(0, GAME_NAMES.indexOf(sessionStorage.getItem('arcade.last')));
+} catch { /* Private browsing may block storage. */ }
+
+const instructions = {
+  aim: 'Hit as many targets as you can before time runs out.',
+  chess: 'Pick a level and play against the computer.',
+  draughts: 'Jump to capture. Chain jumps when you can.',
+  blueprint: isTouch ? 'Requires a mouse and keyboard.' : 'Grapple across a construction site and survive the waves.',
+};
 const rows = GAME_NAMES.map((name, index) => {
   const button = document.createElement('button');
   button.textContent = pad(index + 1) + '  ' + GAME_INFO[name].title;
@@ -110,15 +87,20 @@ function choose(index) {
   if (y < 0) tilesEl.scrollTop = row.offsetTop;
   else if (y + row.offsetHeight > tilesEl.clientHeight)
     tilesEl.scrollTop += y + row.offsetHeight - tilesEl.clientHeight;
-  byId('hint').textContent = isTouch ? 'TAP START' : 'ENTER TO START';
+  const needsKeyboard = id === 'blueprint' && isTouch;
+  byId('start').disabled = needsKeyboard;
+  byId('hint').textContent = needsKeyboard ? 'DESKTOP ONLY' : isTouch ? 'TAP START' : 'ENTER TO START';
   byId('count').textContent = pad(selected + 1) + ' / ' + pad(rows.length);
-  byId('art').innerHTML = GAME_ICONS[id] ?? DEFAULT_ICON;
+  const art = illustration(id);
+  byId('art').classList.toggle('scene', Boolean(art));
+  byId('art').innerHTML = art ?? GAME_ICONS[id] ?? DEFAULT_ICON;
   byId('genre').textContent = GAME_INFO[id].tag;
-  byId('blurb').textContent = GAME_INFO[id].blurb;
+  byId('blurb').textContent = instructions[id] ?? GAME_INFO[id].blurb;
   byId('start').setAttribute('aria-label', 'Start ' + GAME_INFO[id].title);
 }
 
 function launch() {
+  if (byId('start').disabled) return;
   cue('start');
   location.hash = GAME_NAMES[selected];
 }
@@ -159,6 +141,9 @@ function showSelect() {
 function showGame(name) {
   clearStage();
   selected = GAME_NAMES.indexOf(name);
+  try { sessionStorage.setItem('arcade.last', name); } catch { /* Optional. */ }
+  gearBtn.disabled = true;
+  controlsEl.replaceChildren();
   selectEl.hidden = true;
   gameEl.hidden = false;
   gameTitleEl.textContent = GAME_INFO[name].title;
@@ -176,6 +161,7 @@ stage.addEventListener('game-ready', (event) => {
   if (!meta) return;
   gameTitleEl.textContent = meta.title;
   buildControls(meta.params);
+  gearBtn.disabled = false;
   if (!drawerOpen && !gameEl.hidden && document.activeElement === document.body) stage.focus();
 });
 
@@ -224,16 +210,22 @@ stage.addEventListener('game-result', (event) => {
 let drawerOpen = false;
 
 function setDrawer(open, immediate = false) {
+  const closing = drawerOpen && !open;
   drawerOpen = open;
+  drawerEl.inert = !open;
   gearBtn.setAttribute('aria-expanded', String(open));
   gearBtn.classList.toggle('is-active', open);
 
   if (open) {
     drawerEl.hidden = false;
+    drawerCloseBtn.focus({ preventScroll: true });
     if (immediate || REDUCED_MOTION) drawerEl.classList.add('is-open');
-    else requestAnimationFrame(() => requestAnimationFrame(() => drawerEl.classList.add('is-open')));
+    else requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (drawerOpen) drawerEl.classList.add('is-open');
+    }));
   } else {
     drawerEl.classList.remove('is-open');
+    if (closing && !immediate) gearBtn.focus({ preventScroll: true });
     if (immediate || REDUCED_MOTION) drawerEl.hidden = true;
     else setTimeout(() => { if (!drawerOpen) drawerEl.hidden = true; }, 280);
   }
