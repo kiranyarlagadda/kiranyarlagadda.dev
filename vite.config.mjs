@@ -7,11 +7,9 @@ import { defineConfig } from 'vite';
 // Three entry points:
 //   assets/cards.js  -> the project-card backdrop on /projects.html
 //   assets/lab.js    -> the <lab-scene> gallery on /lab/
-//   assets/arcade.js -> the <arcade-game> tab bar on /arcade/, which also
-//                        pulls in element-lab for its lattice backdrop
+//   assets/arcade.js -> the cabinet selector and lazy games on /arcade/
 //
-// Three.js is shared across all of them as a common chunk, so visiting any
-// combination of these pages downloads it once. Scenes are split out
+// Three.js is shared by cards and Lab. Scenes are split out
 // individually and fetched only when one is actually shown.
 //
 // Note the output paths: outDir is the repo root and the 'assets/' prefix lives
