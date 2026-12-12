@@ -490,3 +490,13 @@ body {
   .catalog { height: 248px; }
   #blurb { font-size: 12px; line-height: 1.3; }
 }
+#select #cabSound {
+  min-height: 44px;
+  background: transparent;
+  color: var(--cream);
+  letter-spacing: .08em;
+  padding: 0 .5em;
+}
+#select #cabSound[aria-pressed=true] { color: var(--mint); }
+#select #cabSound:focus-visible { outline: 2px solid var(--mint); }
+.cabinet footer { padding-block: .15em; }

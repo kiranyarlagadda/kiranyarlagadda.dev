@@ -1,3 +1,4 @@
+import { bindSound, cue, soundEnabled } from './cabinet-sound.js';
 import { GAME_NAMES, GAME_INFO } from 'arcade';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -84,6 +85,7 @@ const controlsEl = document.getElementById('controls');
 
 const byId = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
+bindSound(byId('cabSound'));
 let selected = 0;
 const rows = GAME_NAMES.map((name, index) => {
   const button = document.createElement('button');
@@ -95,7 +97,9 @@ const rows = GAME_NAMES.map((name, index) => {
 tilesEl.replaceChildren(...rows);
 
 function choose(index) {
+  const previous = selected;
   selected = (index + rows.length) % rows.length;
+  if (selected !== previous) cue('step');
   const id = GAME_NAMES[selected];
   rows.forEach((row, i) => {
     row.tabIndex = i === selected ? 0 : -1;
@@ -115,6 +119,7 @@ function choose(index) {
 }
 
 function launch() {
+  cue('start');
   location.hash = GAME_NAMES[selected];
 }
 byId('start').addEventListener('click', launch);
@@ -136,6 +141,7 @@ selectEl.addEventListener('keydown', event => {
 function clearStage() {
   const keys = Object.keys(stage.paramSchema ?? {});
   stage.removeAttribute('name');
+  stage.removeAttribute('sound');
   for (const key of keys) stage.removeAttribute(key);
   setDrawer(false, true);
   resultsEl.hidden = true;
@@ -157,10 +163,11 @@ function showGame(name) {
   gameEl.hidden = false;
   gameTitleEl.textContent = GAME_INFO[name].title;
   stateEl.textContent = stateEl.dataset.state = 'idle';
+  if (name !== 'blueprint') stage.setAttribute('sound', String(soundEnabled()));
   stage.setAttribute('name', name);
 }
 
-backBtn.addEventListener('click', () => { location.hash = ''; });
+backBtn.addEventListener('click', () => { cue('back'); location.hash = ''; });
 
 // ------------------------------------------------------------- game state
 
@@ -349,7 +356,10 @@ function refreshDependentControls() {
 
 function resetControls() {
   const schema = stage.paramSchema ?? {};
-  for (const key of Object.keys(schema)) stage.removeAttribute(key);
+  // Blueprint's player name uses nick. Removing name would unload the game.
+  for (const key of Object.keys(schema)) {
+    if (key !== 'name') stage.removeAttribute(key);
+  }
   buildControls(schema);
 }
 
