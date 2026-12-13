@@ -1,6 +1,6 @@
 import { illustration } from './cabinet-art.js';
 import { bindSound, cue, soundEnabled } from './cabinet-sound.js';
-import { GAME_NAMES, GAME_INFO } from 'arcade';
+import { GAME_NAMES, GAME_INFO, GAMES } from 'arcade';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const selectEl = document.getElementById('select');
@@ -121,15 +121,49 @@ selectEl.addEventListener('keydown', event => {
   }
 });
 
-let loadTimer;
+// Preflight only the selected module. A failed import is cached by the
+// browser, so the recovery button reloads the current deep link.
+let loadEpoch = 0;
+let slowTimer, noticeTimer;
 function endLoading() {
-  clearTimeout(loadTimer);
+  loadEpoch++;
+  clearTimeout(slowTimer);
+  clearTimeout(noticeTimer);
   byId('loading').hidden = true;
+  stage.removeAttribute('aria-busy');
 }
-byId('retry').addEventListener('click', event => {
-  event.preventDefault();
-  location.reload();
-});
+
+function loadNotice(name, message, retry) {
+  byId('loading').hidden = false;
+  byId('loadArt').innerHTML = illustration(name);
+  byId('loadMessage').textContent = message;
+  byId('retry').hidden = !retry;
+}
+byId('retry').addEventListener('click', () => location.reload());
+
+async function mountGame(name) {
+  const epoch = loadEpoch;
+  const title = GAME_INFO[name].title;
+  stage.setAttribute('aria-busy', 'true');
+  stateEl.textContent = stateEl.dataset.state = 'loading';
+  noticeTimer = setTimeout(() => loadNotice(name, 'Loading ' + title + '…', false), 300);
+  slowTimer = setTimeout(() => {
+    loadNotice(name, title + ' is taking longer than usual.', true);
+  }, 5000);
+  try {
+    // The element reuses this same module through the native import cache.
+    await GAMES[name]();
+  } catch {
+    if (epoch !== loadEpoch) return;
+    endLoading();
+    stateEl.textContent = stateEl.dataset.state = 'error';
+    loadNotice(name, navigator.onLine
+      ? 'Couldn’t load ' + title + '. Reload or choose another game.'
+      : 'You’re offline. Reconnect to load ' + title + '.', true);
+    return;
+  }
+  if (epoch === loadEpoch) stage.setAttribute('name', name);
+}
 
 function clearStage() {
   endLoading();
@@ -164,8 +198,7 @@ function showGame(name) {
   if (name !== 'blueprint') stage.setAttribute('sound', String(soundEnabled()));
   byId('how').textContent = guides[name] ?? instructions[name] ?? GAME_INFO[name].blurb;
   byId('expand').hidden = !document.fullscreenEnabled || name === 'blueprint';
-  loadTimer = setTimeout(() => { byId('loading').hidden = false; }, 5000);
-  stage.setAttribute('name', name);
+  mountGame(name);
 }
 
 backBtn.addEventListener('click', () => { cue('back'); location.hash = ''; });
@@ -176,6 +209,7 @@ stage.addEventListener('game-ready', (event) => {
   const { meta } = event.detail;
   if (!meta) return;
   endLoading();
+  if (stateEl.dataset.state === 'loading') stateEl.textContent = stateEl.dataset.state = 'idle';
   gameTitleEl.textContent = meta.title;
   buildControls(meta.params);
   byId('replay').hidden = typeof stage.game?.restart !== 'function';

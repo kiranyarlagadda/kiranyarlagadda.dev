@@ -99,10 +99,12 @@
         </button>
       </div>
 
-      <p id="loading" class="load-note" role="status" hidden>
-        Still loading… <a href="" id="retry">Reload this game</a>
-      </p>
       <div class="stage">
+        <div id="loading" class="load-note" hidden>
+          <div id="loadArt" aria-hidden="true"></div>
+          <p role="status" id="loadMessage"></p>
+          <button id="retry" class="ghost" type="button" hidden>Reload game</button>
+        </div>
         <arcade-game id="stage"></arcade-game>
       </div>
 
