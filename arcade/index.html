@@ -6,7 +6,7 @@
     <title>Arcade | Kiran Yarlagadda</title>
     <meta
       name="description"
-      content="Browser games, each one wrapped in a drop-in HTML tag."
+      content="Choose a game in the arcade cabinet. Play in your browser with no account required."
     />
     <link rel="icon" href="/arcade/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/arcade/favicon.ico" sizes="32x32" />
@@ -16,11 +16,33 @@
   <body>
     <main id="select" hidden>
       <div class="cabinet">
-        <header class="marquee"><h1>ARCADE</h1></header>
+        <header class="marquee">
+          <h1 aria-label="Arcade">
+            <svg aria-hidden="true" viewBox="0 0 374 82" fill="currentColor" fill-rule="evenodd">
+              <defs>
+                <path id="letter-a" d="M0 60 15 0H47L61 60H42L40 49H22L19 60ZM25 35H37L32 12H30Z"/>
+                <g id="wordmark">
+                  <use href="#letter-a"/>
+                  <path transform="translate(63)" d="M0 0H45L54 9V31L46 38 57 60H36L27 41H19V60H0ZM19 15V27H35V15Z"/>
+                  <path transform="translate(123)" d="M9 0H44L53 9V23H34V16H19V44H34V37H53V51L44 60H9L0 51V9Z"/>
+                  <use href="#letter-a" x="176"/>
+                  <path transform="translate(240)" d="M0 0H43L55 12V48L43 60H0ZM19 16V44H32L36 40V20L32 16Z"/>
+                  <path transform="translate(300)" d="M0 0H51V15H19V23H46V36H19V45H51V60H0Z"/>
+                </g>
+              </defs>
+              <g transform="translate(18 4) skewX(-12)">
+                <use href="#wordmark" y="12" fill="#a2322b"/>
+                <use href="#wordmark" y="8" fill="#ff6341"/>
+                <use href="#wordmark" y="4" fill="#ffbc56"/>
+                <use href="#wordmark"/>
+              </g>
+            </svg>
+          </h1>
+        </header>
         <div class="housing">
-          <div class="vents" aria-hidden="true"></div>
+          <div class="speaker" aria-hidden="true"><i></i><div class="vents"></div><i></i></div>
           <section class="tube" aria-label="Game selector">
-            <div class="status"><span>SELECT GAME</span><span id="count"></span></div>
+            <div class="status"><span class="select-label">SELECT GAME</span><span id="count"></span></div>
             <div class="catalog">
               <div id="tiles" role="group" aria-label="Games"></div>
               <div class="preview" aria-live="polite" aria-atomic="true">
@@ -29,7 +51,7 @@
                 <div id="blurb"></div>
               </div>
             </div>
-            <div class="status foot"><span>FREE PLAY</span><span id="hint">ENTER TO START</span></div>
+            <div class="status foot"><span class="credit">FREE PLAY</span><span id="hint">ENTER TO START</span></div>
           </section>
         </div>
         <div class="deck">
@@ -37,10 +59,14 @@
             <button id="prev" aria-label="Previous game">▲</button>
             <button id="next" aria-label="Next game">▼</button>
           </div>
-          <div class="stripes" aria-hidden="true"></div>
+          <svg class="deck-mark" viewBox="0 0 200 50" aria-hidden="true">
+            <g fill="#ff7652"><path id="wing" d="M0 8H72L79 16H8ZM12 21H83L90 29H20ZM24 34H94L99 42H32Z"/>
+              <use href="#wing" transform="translate(200) scale(-1 1)"/></g>
+            <path d="M100 0L106 16H125L110 27 116 46 100 35 84 46 90 27 75 16H94Z" fill="#ffda89" stroke="#1e3940" stroke-width="3"/>
+          </svg>
           <button id="start">START</button>
         </div>
-        <footer><a href="/projects.html">← PROJECTS</a><button type="button" id="cabSound" aria-label="Cabinet sound" aria-pressed="false">SOUND OFF</button><span>KY · NO. 01</span></footer>
+        <footer><a href="/projects.html">← PROJECTS</a><button type="button" id="cabSound" aria-label="Cabinet sound" aria-pressed="false">SOUND OFF</button><span class="serial">KY–01</span></footer>
       </div>
     </main>
 
@@ -51,6 +77,11 @@
         </button>
         <h1 id="gameTitle" class="game-title"></h1>
         <output id="state" class="state" aria-label="game state">idle</output>
+        <button id="expand" class="gear" aria-label="Full screen" title="Full screen" type="button" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+          </svg>
+        </button>
         <button id="gear" class="gear" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Controls">
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
             <circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -68,22 +99,28 @@
         </button>
       </div>
 
+      <p id="loading" class="load-note" role="status" hidden>
+        Still loading… <a href="" id="retry">Reload this game</a>
+      </p>
       <div class="stage">
         <arcade-game id="stage"></arcade-game>
       </div>
 
       <section class="results" id="results" hidden>
+        <div class="result-heading"><h2>Results</h2><button id="replay" type="button" class="ghost">Play again</button></div>
         <dl id="stats" class="stats"></dl>
       </section>
 
-      <aside class="drawer" id="drawer" aria-label="Game controls" hidden>
+      <button class="scrim" id="scrim" type="button" aria-label="Close controls" tabindex="-1" hidden></button>
+      <aside class="drawer" role="dialog" aria-modal="true" id="drawer" aria-label="Game controls" hidden>
         <div class="drawer-head">
           <h2>Controls</h2>
           <div class="drawer-head-buttons">
-            <button id="reset" class="ghost" type="button">reset</button>
-            <button id="drawerClose" class="ghost" type="button">close</button>
+            <button id="reset" class="ghost" type="button">Reset</button>
+            <button id="drawerClose" class="ghost" type="button">Close</button>
           </div>
         </div>
+        <p class="how" id="how"></p>
         <div id="controls" class="controls"></div>
       </aside>
     </div>

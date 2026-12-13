@@ -3,38 +3,6 @@ import { bindSound, cue, soundEnabled } from './cabinet-sound.js';
 import { GAME_NAMES, GAME_INFO } from 'arcade';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const GAME_ICONS = {};
-
-// Keep the small selector marks separate from lazy game modules.
-const mark = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-  stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true">${body}</svg>`;
-const mint = '#80ffe1';
-const paper = '#fff1c8';
-const red = '#ff795c';
-GAME_ICONS.cascade = mark(`<path stroke-width="5" d="M4 9h1m6 0h1m6 0h1"/>
-  <path stroke="#08151b" d="M12 6l-1 3h2l-2 3"/><path stroke="${mint}" stroke-width="5" d="M11 16h1"/>
-  <path stroke="${paper}" d="M3 15v3h4v3h9v-4h5"/>`);
-GAME_ICONS.volley = mark(`<path stroke-width="3" d="M3 7v10"/><path stroke="${mint}" stroke-width="3" d="M21 7v10"/>
-  <path stroke="${paper}" stroke-dasharray="1 3" d="M6 14q10 1 11-7"/><circle cx="17" cy="7" r="2" fill="${paper}"/>`);
-GAME_ICONS.switchyard = mark(`<path stroke="${paper}" d="M12 21v-8L5 6"/><path d="M12 13l7-7"/>
-  <circle cx="12" cy="17" r="2" fill="${mint}" stroke="none"/>`);
-GAME_ICONS.undertow = mark(`<path stroke="${mint}" d="M2 4h6m8 0h6M4 17q4 9 16 1"/>
-  <path stroke="${paper}" d="M6 14V11a6 6 0 0 1 12 0v3z"/><path fill="currentColor" d="M12 15l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>`);
-GAME_ICONS.echo = mark(`<path stroke="${mint}" d="M3 12l9 9 9-9M12 21v-3"/>
-  <path fill="currentColor" d="M3 10Q3 1 10 7Q8 11 3 10ZM21 10Q21 1 14 7Q16 11 21 10Z"/>
-  <circle cx="12" cy="14" r="3" stroke="${paper}"/>`);
-GAME_ICONS.apogee = mark(`<path stroke="${mint}" d="M13 16a5 5 0 1 1-5-5q5 0 7-4"/>
-  <path d="M15 3h6v6h-6zM18 3v6m-3-3h6"/>`);
-GAME_ICONS.fold = mark(`<path stroke="${paper}" d="M2 12h20l-5 6H7zM5 12l7-7 7 7M7 18l5-6 5 6"/>
-  <path stroke-dasharray="1 2" d="M12 2v20"/><path stroke="${red}" stroke-width="3" d="M17 14h1"/>`);
-GAME_ICONS.drift = mark(`<path fill="currentColor" d="M6 10a6 6 0 0 1 12 0z"/>
-  <path stroke="${paper}" d="M6 21q-1-5 8-9m-2 9q-1-5 5-9"/><path stroke="${red}" d="M3 8v7m18-7v7"/>`);
-
-const DEFAULT_ICON = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-  <circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="2.6" />
-</svg>`;
-
-// ------------------------------------------------------------------- refs
 const selectEl = document.getElementById('select');
 const tilesEl = document.getElementById('tiles');
 
@@ -59,16 +27,37 @@ try {
 } catch { /* Private browsing may block storage. */ }
 
 const instructions = {
-  aim: 'Hit as many targets as you can before time runs out.',
+  aim: 'Hit the targets before time runs out.',
+  cascade: 'Stack the shards. Crack a seam to start a chain.',
+  volley: 'Bank a curve with a perfect return.',
+  apogee: 'Time your launch and catch the orbital mail.',
+  drift: 'Slide through eight gates. Beat your ghost.',
+  switchyard: 'Route the trains before the yard locks up.',
+  fold: 'Fold the chart and collect every stamp.',
+  echo: 'Play the birdsong back, rests and all.',
+  undertow: 'Collect the lights and surface before your air runs out.',
   chess: 'Pick a level and play against the computer.',
   draughts: 'Jump to capture. Chain jumps when you can.',
   blueprint: isTouch ? 'Requires a mouse and keyboard.' : 'Grapple across a construction site and survive the waves.',
 };
+const guides = {
+  aim: 'Click or tap the field to start. Hit each circle as it appears. Your next run uses the settings below.',
+  chess: 'Select a piece, then a highlighted square. You can also drag to move. Start a new game to change sides.',
+  draughts: 'Move diagonally. Take a jump whenever one is available and follow the highlights to complete a chain.',
+  blueprint: 'Use a mouse and keyboard. Click to start. Use WASD to move, Space to jump and Q or E to grapple.',
+  cascade: 'Use ← and → to move, ↑ to turn, ↓ to speed up and Space to drop. P pauses the run.',
+};
 const rows = GAME_NAMES.map((name, index) => {
   const button = document.createElement('button');
-  button.textContent = pad(index + 1) + '  ' + GAME_INFO[name].title;
+  const num = document.createElement('span');
+  num.className = 'slot';
+  num.textContent = pad(index + 1);
+  num.ariaHidden = 'true';
+  button.append(num, document.createTextNode(GAME_INFO[name].title));
   button.addEventListener('focus', () => choose(index));
-  button.addEventListener('click', () => choose(index));
+  button.addEventListener('click', () => {
+    if (selected !== index) choose(index);
+  });
   return button;
 });
 tilesEl.replaceChildren(...rows);
@@ -82,22 +71,29 @@ function choose(index) {
     row.tabIndex = i === selected ? 0 : -1;
     row.setAttribute('aria-pressed', String(i === selected));
   });
+  revealSelected();
+  const needsKeyboard = id === 'blueprint' && isTouch;
+  byId('start').disabled = needsKeyboard;
+  byId('hint').textContent = needsKeyboard ? 'DESKTOP ONLY' : isTouch ? 'TAP START' : 'ENTER TO START';
+  byId('count').textContent = pad(selected + 1) + ' / ' + pad(rows.length);
+  if (byId('art').dataset.game !== id) {
+    byId('art').innerHTML = illustration(id);
+    byId('art').dataset.game = id;
+  }
+  byId('genre').textContent = GAME_INFO[id].tag;
+  byId('blurb').textContent = instructions[id] ?? GAME_INFO[id].blurb;
+  byId('start').setAttribute('aria-label', 'Start ' + GAME_INFO[id].title);
+}
+
+function revealSelected() {
+  if (selectEl.hidden) return;
   const row = rows[selected];
   const y = row.offsetTop - tilesEl.scrollTop;
   if (y < 0) tilesEl.scrollTop = row.offsetTop;
   else if (y + row.offsetHeight > tilesEl.clientHeight)
     tilesEl.scrollTop += y + row.offsetHeight - tilesEl.clientHeight;
-  const needsKeyboard = id === 'blueprint' && isTouch;
-  byId('start').disabled = needsKeyboard;
-  byId('hint').textContent = needsKeyboard ? 'DESKTOP ONLY' : isTouch ? 'TAP START' : 'ENTER TO START';
-  byId('count').textContent = pad(selected + 1) + ' / ' + pad(rows.length);
-  const art = illustration(id);
-  byId('art').classList.toggle('scene', Boolean(art));
-  byId('art').innerHTML = art ?? GAME_ICONS[id] ?? DEFAULT_ICON;
-  byId('genre').textContent = GAME_INFO[id].tag;
-  byId('blurb').textContent = instructions[id] ?? GAME_INFO[id].blurb;
-  byId('start').setAttribute('aria-label', 'Start ' + GAME_INFO[id].title);
 }
+addEventListener('resize', revealSelected);
 
 function launch() {
   if (byId('start').disabled) return;
@@ -112,6 +108,11 @@ selectEl.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (delta || event.key === 'Home' || event.key === 'End') {
     event.preventDefault();
+    if (delta && !REDUCED_MOTION) {
+      const key = byId(delta < 0 ? 'prev' : 'next');
+      key.classList.add('pressed');
+      setTimeout(() => key.classList.remove('pressed'), 115);
+    }
     const target = delta ? selected + delta : event.key === 'Home' ? 0 : rows.length - 1;
     rows[(target + rows.length) % rows.length].focus();
   } else if (event.key === 'Enter' && tilesEl.contains(event.target)) {
@@ -120,7 +121,18 @@ selectEl.addEventListener('keydown', event => {
   }
 });
 
+let loadTimer;
+function endLoading() {
+  clearTimeout(loadTimer);
+  byId('loading').hidden = true;
+}
+byId('retry').addEventListener('click', event => {
+  event.preventDefault();
+  location.reload();
+});
+
 function clearStage() {
+  endLoading();
   const keys = Object.keys(stage.paramSchema ?? {});
   stage.removeAttribute('name');
   stage.removeAttribute('sound');
@@ -131,6 +143,7 @@ function clearStage() {
 }
 
 function showSelect() {
+  if (document.fullscreenElement === gameEl) document.exitFullscreen().catch(() => {});
   clearStage();
   gameEl.hidden = true;
   selectEl.hidden = false;
@@ -149,6 +162,9 @@ function showGame(name) {
   gameTitleEl.textContent = GAME_INFO[name].title;
   stateEl.textContent = stateEl.dataset.state = 'idle';
   if (name !== 'blueprint') stage.setAttribute('sound', String(soundEnabled()));
+  byId('how').textContent = guides[name] ?? instructions[name] ?? GAME_INFO[name].blurb;
+  byId('expand').hidden = !document.fullscreenEnabled || name === 'blueprint';
+  loadTimer = setTimeout(() => { byId('loading').hidden = false; }, 5000);
   stage.setAttribute('name', name);
 }
 
@@ -159,8 +175,10 @@ backBtn.addEventListener('click', () => { cue('back'); location.hash = ''; });
 stage.addEventListener('game-ready', (event) => {
   const { meta } = event.detail;
   if (!meta) return;
+  endLoading();
   gameTitleEl.textContent = meta.title;
   buildControls(meta.params);
+  byId('replay').hidden = typeof stage.game?.restart !== 'function';
   gearBtn.disabled = false;
   if (!drawerOpen && !gameEl.hidden && document.activeElement === document.body) stage.focus();
 });
@@ -170,6 +188,32 @@ stage.addEventListener('game-state', (event) => {
   if (state !== 'results') resultsEl.hidden = true;
   stateEl.textContent = state;
   stateEl.dataset.state = state;
+});
+
+// Keep fullscreen on the shell so Back, results and controls remain available.
+// Blueprint has its own pointer-lock-aware fullscreen action.
+const expand = byId('expand');
+expand.addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement === gameEl) await document.exitFullscreen();
+    else await gameEl.requestFullscreen();
+    stage.focus({ preventScroll: true });
+  } catch {
+    expand.hidden = true;
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  const active = document.fullscreenElement === gameEl;
+  expand.title = active ? 'Exit full screen' : 'Full screen';
+  expand.setAttribute('aria-label', expand.title);
+  expand.classList.toggle('is-active', active);
+});
+
+byId('replay').addEventListener('click', () => {
+  if (resultsEl.hidden) return;
+  resultsEl.hidden = true;
+  stage.focus();
+  stage.restart();
 });
 
 // ---------------------------------------------------------------- results
@@ -208,15 +252,31 @@ stage.addEventListener('game-result', (event) => {
 // ---------------------------------------------------------------- drawer
 
 let drawerOpen = false;
+let pausedByDrawer = false;
+// The element also resumes on visibility changes. Keep timed games paused
+// while the controls cover their playfield.
+function pauseCoveredGame() {
+  if (drawerOpen && pausedByDrawer) stage.pause();
+}
+document.addEventListener('visibilitychange', pauseCoveredGame);
+
+const scrim = byId('scrim');
+const backdrop = [...gameEl.children].filter(el => el !== drawerEl && el !== scrim);
+scrim.addEventListener('click', () => setDrawer(false));
 
 function setDrawer(open, immediate = false) {
   const closing = drawerOpen && !open;
   drawerOpen = open;
   drawerEl.inert = !open;
+  scrim.hidden = !open;
+  for (const el of backdrop) el.inert = open;
   gearBtn.setAttribute('aria-expanded', String(open));
   gearBtn.classList.toggle('is-active', open);
 
   if (open) {
+    pausedByDrawer = ['aim', 'cascade'].includes(stage.getAttribute('name'));
+    pauseCoveredGame();
+    drawerEl.scrollTop = 0;
     drawerEl.hidden = false;
     drawerCloseBtn.focus({ preventScroll: true });
     if (immediate || REDUCED_MOTION) drawerEl.classList.add('is-open');
@@ -224,6 +284,8 @@ function setDrawer(open, immediate = false) {
       if (drawerOpen) drawerEl.classList.add('is-open');
     }));
   } else {
+    if (pausedByDrawer && !immediate) stage.resume();
+    pausedByDrawer = false;
     drawerEl.classList.remove('is-open');
     if (closing && !immediate) gearBtn.focus({ preventScroll: true });
     if (immediate || REDUCED_MOTION) drawerEl.hidden = true;
@@ -234,7 +296,15 @@ function setDrawer(open, immediate = false) {
 gearBtn.addEventListener('click', () => setDrawer(!drawerOpen));
 drawerCloseBtn.addEventListener('click', () => setDrawer(false));
 addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && drawerOpen) setDrawer(false);
+  if (!drawerOpen) return;
+  if (event.key === 'Escape') setDrawer(false);
+  if (event.key !== 'Tab') return;
+  const items = drawerEl.querySelectorAll('button, input:enabled, select:enabled');
+  const first = items[0], last = items[items.length - 1];
+  if (document.activeElement === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
 });
 
 // ------------------------------------------------------------- controls
