@@ -11,10 +11,10 @@
     <link rel="icon" href="/arcade/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/arcade/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/arcade/apple-touch-icon.png" />
-    <link rel="stylesheet" href="/arcade/arcade.css" />
+    <link rel="stylesheet" href="/arcade/arcade.css?v=2f467a604e64" />
   </head>
   <body>
-    <main id="select" hidden>
+    <main id="select">
       <div class="cabinet">
         <header class="marquee">
           <h1 aria-label="Arcade">
@@ -44,9 +44,17 @@
           <section class="tube" aria-label="Game selector">
             <div class="status"><span class="select-label">SELECT GAME</span><span id="count"></span></div>
             <div class="catalog">
-              <div id="tiles" role="group" aria-label="Games"></div>
+              <div id="tiles" role="group" aria-label="Games">
+                <div class="boot" role="status">
+                  <strong>Loading games…</strong>
+                  <p>If this takes a while, check that JavaScript is enabled and reload.</p>
+                  <a href="/arcade/?refresh=1">Reload arcade</a>
+                </div>
+              </div>
               <div class="preview" aria-live="polite" aria-atomic="true">
-                <div id="art" aria-hidden="true"></div>
+                <div id="art" aria-hidden="true">
+                  <svg viewBox="0 0 160 96"><path fill="#ffd479" d="M80 8L92 35 122 38 100 58 106 87 80 71 54 87 60 58 38 38 68 35Z"/></svg>
+                </div>
                 <strong id="genre"></strong>
                 <div id="blurb"></div>
               </div>
@@ -127,6 +135,6 @@
       </aside>
     </div>
 
-    <script type="module" src="/assets/arcade.js"></script>
+    <script type="module" src="/assets/arcade.js?v=4c7c874df095"></script>
   </body>
 </html>

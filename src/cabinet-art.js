@@ -110,7 +110,7 @@ const scenes = {
 };
 
 export function illustration(id) {
-  const scene = Object.hasOwn(scenes,id) ? scenes[id] : () =>
+  const scene = Object.prototype.hasOwnProperty.call(scenes,id) ? scenes[id] : () =>
     sky() + path('M80 9L91 34 121 38 99 58 105 86 80 72 55 86 61 58 39 38 69 34Z', cream);
   return `<svg viewBox="0 0 160 96" aria-hidden="true"><rect width="160" height="96" fill="${ink}"/>${scene()}</svg>`;
 }

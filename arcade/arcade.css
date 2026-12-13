@@ -565,3 +565,8 @@ button:focus-visible, a:focus-visible, .control :focus-visible {
 @media (max-width: 430px), (max-height: 450px) {
   #loadArt svg { width: min(30vw, 23vh); }
 }
+
+.boot { padding: .5em; line-height: 1.4; }
+.boot p { margin: .5em 0; font: 500 .95em/1.4 var(--font-sans); }
+.boot a { color: var(--mint); text-decoration: underline; }
+#select:has(.boot) .deck button { pointer-events: none; opacity: .55; }
