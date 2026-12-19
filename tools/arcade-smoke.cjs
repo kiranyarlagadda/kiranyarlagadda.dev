@@ -8,6 +8,50 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const url = 'https://cabinet.invalid/arcade/';
 
+async function checkDrawer(page) {
+  const state = () => page.getAttribute('#state', 'data-state');
+  const active = ['running', 'countdown'];
+  for (const [game, action] of [
+    ['volley', 'Serve'], ['drift', 'Start'], ['echo', 'Play'], ['undertow', 'Down'],
+    ['switchyard', 'Start'], ['cascade', 'Start'], ['apogee'], ['aim'],
+  ]) {
+    await page.goto(url + '#' + game);
+    await page.waitForSelector('#stage[name="' + game + '"]');
+    await page.waitForSelector('#gear:enabled');
+    if (action) await page.getByRole('button', { name: action, exact: true }).click();
+    else await page.click('#stage canvas');
+    await page.waitForSelector('#state:is([data-state=running],[data-state=countdown])', { state: 'attached' });
+    await page.click('#gear');
+    assert.equal(await state(), 'paused', game + ' continued behind Controls');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await state(), 'paused', game + ' resumed under the drawer');
+    await page.keyboard.press('Escape');
+    assert.ok(active.includes(await state()), game + ' did not resume');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'gear');
+
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'stage', game + ' lost keyboard access');
+
+    if (game === 'volley') {
+      await page.click('#stage [data-action=pause]');
+      assert.equal(await state(), 'paused');
+      await page.click('#gear');
+      await page.click('#drawerClose');
+      assert.equal(await state(), 'paused', 'Controls cleared a manual pause');
+      await page.click('#stage [data-action=pause]');
+      assert.ok(active.includes(await state()), 'manual resume was blocked');
+    }
+  }
+  // A hash change disposes the covered game. Its pause must stay with it.
+  await page.click('#gear');
+  await page.goto(url + '#chess');
+  await page.waitForSelector('#stage[name=chess]');
+  await page.waitForSelector('#gear:enabled');
+  assert.equal(await state(), 'running');
+  assert.ok(await page.isHidden('#drawer'));
+  console.log('Drawer passed for eight timed games, manual pause and navigation');
+}
+
 async function check(browser, width) {
   const page = await browser.newPage({
     viewport: { width, height: width === 320 ? 568 : 800 },
@@ -68,6 +112,7 @@ async function check(browser, width) {
     await page.click('#back');
     await page.waitForSelector('#select');
     assert.equal(await page.getAttribute('#stage', 'name'), null);
+    if (width === 1100) await checkDrawer(page);
     assert.deepEqual(errors, []);
     console.log('Cabinet passed at ' + width + 'px');
   } finally {

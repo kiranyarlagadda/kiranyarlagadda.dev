@@ -287,12 +287,6 @@ stage.addEventListener('game-result', (event) => {
 
 let drawerOpen = false;
 let pausedByDrawer = false;
-// The element also resumes on visibility changes. Keep timed games paused
-// while the controls cover their playfield.
-function pauseCoveredGame() {
-  if (drawerOpen && pausedByDrawer) stage.pause();
-}
-document.addEventListener('visibilitychange', pauseCoveredGame);
 
 const scrim = byId('scrim');
 const backdrop = [...gameEl.children].filter(el => el !== drawerEl && el !== scrim);
@@ -308,8 +302,12 @@ function setDrawer(open, immediate = false) {
   gearBtn.classList.toggle('is-active', open);
 
   if (open) {
-    pausedByDrawer = ['aim', 'cascade'].includes(stage.getAttribute('name'));
-    pauseCoveredGame();
+    // The element holds this pause across visibility changes. A game the
+    // player already paused stays paused when the drawer closes. Blueprint owns
+    // pointer lock and can be hosting a live match for other players.
+    pausedByDrawer = stage.getAttribute('name') !== 'blueprint' &&
+      ['countdown', 'running'].includes(stateEl.dataset.state);
+    if (pausedByDrawer) stage.pause();
     drawerEl.scrollTop = 0;
     drawerEl.hidden = false;
     drawerCloseBtn.focus({ preventScroll: true });
