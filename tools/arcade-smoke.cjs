@@ -8,6 +8,21 @@ const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const url = 'https://cabinet.invalid/arcade/';
 
+async function checkGuides(page) {
+  for (const [game, hint] of [
+    ['volley', 'O/L'], ['apogee', 'Space'], ['drift', 'A/D'], ['switchyard', '1, 2 and 3'],
+    ['fold', '←/→'], ['echo', 'A, S, D and F'], ['undertow', 'WASD'],
+  ]) {
+    await page.goto(url + '#' + game);
+    await page.waitForSelector('#stage[name="' + game + '"]');
+    await page.click('#gear:enabled');
+    const how = page.locator('#how');
+    assert.ok((await how.innerText()).includes(hint), game + ' missing controls');
+    assert.ok(await how.evaluate(el => el.scrollWidth <= el.clientWidth), game + ' instructions overflow');
+    await page.click('#drawerClose');
+  }
+}
+
 async function checkDrawer(page) {
   const state = () => page.getAttribute('#state', 'data-state');
   const active = ['running', 'countdown'];
@@ -188,6 +203,7 @@ async function check(browser, width) {
     await checkSettings(page, width === 320);
     await page.goto(url);
     await checkSoundReset(page);
+    await checkGuides(page);
     assert.deepEqual(errors, []);
     console.log('Cabinet passed at ' + width + 'px');
   } finally {

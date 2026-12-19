@@ -50,6 +50,7 @@ const scenes = {
     path('M51 76L79 58 111 76Z','#ef9861') +
     path('M44 52L82 12 117 50 79 61Z','#fff8dd') +
     path('M82 12L79 61 117 50Z','#e4b174') +
+    `<path d="M82 15L79 60" stroke="${ink}" stroke-width="2" stroke-dasharray="5 3"/>` +
     path('M39 81H120L77 85ZM8 67H37L17 70ZM124 65H150L130 69Z',teal) + circle(79,60,6,coral),
   apogee: () => sky() + circle(33,85,35,'#30647d') + circle(33,85,27,ink) +
     circle(133,10,26,coral) + circle(133,10,20,ink) +

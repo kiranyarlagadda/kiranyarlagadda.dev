@@ -46,6 +46,13 @@ const guides = {
   draughts: 'Move diagonally. Take a jump whenever one is available and follow the highlights to complete a chain.',
   blueprint: 'Use a mouse and keyboard. Click to start. Use WASD to move, Space to jump and Q or E to grapple.',
   cascade: 'Use ← and → to move, ↑ to turn, ↓ to speed up and Space to drop. P pauses the run.',
+  volley: 'Tap Serve or press Space. Move with W/S or drag on the court. Hit the center stripe to charge a curve, then tap E/D to hook up/down. In Local mode, player 2 moves with ↑/↓ and hooks with O/L. P pauses.',
+  apogee: 'Tap the field or press Space to wind up. Tap or press Space again when the teeth meet to launch the mail.',
+  drift: 'Tap Start or press Enter. Steer with ←/→ or A/D and hold Space to slide through gates. C recovers, P pauses and R restarts. On touch, use the on-screen buttons.',
+  switchyard: 'Press Enter to start. Flip switches A, B and C with 1, 2 and 3, then press Space to request a dispatch. Press it again to cancel. You can also tap the buttons. P pauses.',
+  fold: 'Choose a crease and tap Fold to collect stamps. On the keyboard, use ←/→ to choose and Enter or Space to fold. Z undoes the last fold and R restarts.',
+  echo: 'Tap Play and listen to the birds. When it’s your turn, tap the birds or press A, S, D and F in rhythm. Stay silent on rests.',
+  undertow: 'Press ↓ or S to dive. Swim with the arrow keys, WASD or the on-screen pad. Bring the lights back through the slit before you run out of air. P pauses.',
 };
 const rows = GAME_NAMES.map((name, index) => {
   const button = document.createElement('button');
