@@ -10,7 +10,7 @@
 
   --ink: light-dark(#1a1720, #ece9f2);
   --ink-soft: light-dark(#4a4356, #b6aec6);
-  --ink-faint: light-dark(#6d6479, #8b8199);
+  --ink-faint: light-dark(#6d6479, #a299b0);
   --surface: light-dark(rgba(255, 255, 255, 0.62), rgba(28, 24, 36, 0.52));
   --edge: light-dark(rgba(88, 70, 130, 0.16), rgba(196, 181, 253, 0.14));
   --edge-strong: light-dark(rgba(88, 70, 130, 0.34), rgba(196, 181, 253, 0.32));
@@ -135,7 +135,10 @@ main {
 }
 
 .gl-ready .card {
-  background: light-dark(rgba(255, 255, 255, 0.60), rgba(14, 11, 21, 0.66));
+  /* Preserve text contrast even over the darkest and brightest shader pixels. */
+  --violet: light-dark(#492398, #c4b5fd);
+  --ink-faint: light-dark(#494054, #b6aec6);
+  background: light-dark(rgba(255, 255, 255, 0.76), rgba(14, 11, 21, 0.78));
   backdrop-filter: blur(4px);
 }
 

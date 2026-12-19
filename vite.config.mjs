@@ -4,8 +4,10 @@ import { defineConfig } from 'vite';
 // locally and committed to assets/. Everything else here stays plain HTML
 // and CSS.
 //
-// Three entry points:
-//   assets/cards.js  -> the project-card backdrop on /projects.html
+// Entry points:
+//   assets/projects.js   -> preference checks for /projects.html
+//   assets/card-field.js -> lazy card renderer. Keep the old auto-starting
+//                           cards.js URL separate for cached documents.
 //   assets/lab.js    -> the <lab-scene> gallery on /lab/
 //   assets/arcade.js -> the cabinet selector and lazy games on /arcade/
 //
@@ -55,7 +57,8 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       input: {
-        cards: 'src/cards.js',
+        'card-field': 'src/cards.js',
+        projects: 'src/projects.js',
         lab: 'src/lab.js',
         arcade: 'src/arcade.js',
       },

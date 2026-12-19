@@ -1,5 +1,4 @@
-// Run after npm run build. Uses optional Playwright and local Chrome.
-// npm install --no-save --package-lock=false playwright
+// Run after npm run build. Uses Playwright and local Chrome.
 // node tools/arcade-smoke.cjs
 // All traffic is intercepted. No server, live accounts or deploy required.
 const assert = require('node:assert/strict');

@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/projects.css" />
   </head>
   <body>
-    <!-- Painted by assets/cards.js. Purely decorative, so it is hidden from AT
+    <!-- Painted by assets/card-field.js. Purely decorative, so it is hidden from AT
          and never intercepts pointer events. -->
     <canvas id="cards-gl" aria-hidden="true"></canvas>
 
@@ -126,16 +126,6 @@
       </p>
     </footer>
 
-    <script type="module">
-      // The card backdrop is fundamentally a hover effect, and touch devices
-      // cannot hover. Loading it there costs ~125 KB over cellular and a
-      // continuous render loop against the battery, to animate something nobody
-      // can trigger. Gate the import so phones never pay for it -- the CSS
-      // fallback surface is what they get, and it is what the cards are
-      // designed to look like anyway.
-      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        import('/assets/cards.js');
-      }
-    </script>
+    <script type="module" src="/assets/projects.js"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node tools/projects-smoke.cjs && node tools/arcade-smoke.cjs",
     "dev": "vite --port 5179",
     "build": "vite build",
     "watch": "vite build --watch",
@@ -14,6 +15,7 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
+    "playwright": "^1.62.1",
     "vite": "^7.3.1"
   }
 }

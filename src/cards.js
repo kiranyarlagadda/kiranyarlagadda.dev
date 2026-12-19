@@ -176,8 +176,6 @@ export function mountCardField() {
   const cards = [...document.querySelectorAll(CARD_SELECTOR)];
   if (!canvas || cards.length === 0) return null;
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false });
@@ -273,21 +271,24 @@ export function mountCardField() {
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
   const applyScheme = () => { material.uniforms.uDark.value = darkQuery.matches ? 1 : 0; };
   applyScheme();
-  darkQuery.addEventListener('change', applyScheme);
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  darkQuery.addEventListener('change', applyScheme, { signal });
 
   cards.forEach((card, i) => {
-    card.addEventListener('pointerenter', () => { targetHover[i] = 1; });
-    card.addEventListener('pointerleave', () => { targetHover[i] = 0; });
-    card.addEventListener('focusin', () => { targetHover[i] = 1; });
-    card.addEventListener('focusout', () => { targetHover[i] = 0; });
+    const update = () => { targetHover[i] = card.matches(':hover, :focus-within') ? 1 : 0; };
+    for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) {
+      card.addEventListener(event, update, { signal });
+    }
+    update();
   });
 
   window.addEventListener('pointermove', (e) => {
     material.uniforms.uPointer.value.set(e.clientX, e.clientY);
-  }, { passive: true });
+  }, { passive: true, signal });
 
-  window.addEventListener('resize', resize);
-  window.addEventListener('load', captureLayout);
+  window.addEventListener('resize', resize, { signal });
+  window.addEventListener('load', captureLayout, { signal });
   const ro = new ResizeObserver(captureLayout);
   cards.forEach((card) => ro.observe(card));
 
@@ -319,28 +320,24 @@ export function mountCardField() {
     draw();
   }
 
-  if (reduceMotion) {
-    // Still paint the cards, just hold them still.
-    draw();
-    window.addEventListener('scroll', draw, { passive: true });
-    window.addEventListener('resize', draw);
-  } else {
-    loop();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = null;
-      } else if (raf === null) {
-        loop();
-      }
-    });
+  function syncVisibility() {
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = null;
+    } else if (raf === null) {
+      loop();
+    }
   }
 
+  document.addEventListener('visibilitychange', syncVisibility, { signal });
+  syncVisibility();
   document.documentElement.classList.add('gl-ready');
 
   return {
     destroy() {
-      if (raf) cancelAnimationFrame(raf);
+      listeners.abort();
+      if (raf !== null) cancelAnimationFrame(raf);
+      renderer.clear();
       ro.disconnect();
       geometry.dispose();
       base.dispose();
@@ -350,5 +347,3 @@ export function mountCardField() {
     },
   };
 }
-
-mountCardField();
