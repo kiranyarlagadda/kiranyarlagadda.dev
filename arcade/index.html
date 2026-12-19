@@ -48,7 +48,7 @@
                 <div class="boot" role="status">
                   <strong>Loading games…</strong>
                   <p>If this takes a while, check that JavaScript is enabled and reload.</p>
-                  <a href="/arcade/?refresh=1">Reload arcade</a>
+                  <a href="/arcade/?refresh=1" data-reload>Reload arcade</a>
                 </div>
               </div>
               <div class="preview" aria-live="polite" aria-atomic="true">
@@ -135,6 +135,7 @@
       </aside>
     </div>
 
+    <script src="/arcade/reload.js" defer></script>
     <script type="module" src="/assets/arcade.js?v=9071e405e118"></script>
   </body>
 </html>
