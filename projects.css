@@ -111,7 +111,7 @@ main {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(19rem, 26rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 26rem));
   justify-content: start;
   gap: 1.25rem;
 }
@@ -188,7 +188,7 @@ main {
 }
 
 /* Pushes the action row to the bottom so buttons line up across a ragged row. */
-.actions {
+.card > .actions {
   margin: auto 0 0;
   padding-top: 0.4rem;
   display: flex;

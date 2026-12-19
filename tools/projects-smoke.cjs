@@ -82,6 +82,37 @@ async function check(browser, { name, options, noGL, blockCards, delayCards }) {
     await page.waitForLoadState('networkidle');
     const cards = page.locator('[data-card]');
     assert.ok((await cards.count()) > 0);
+    for (const [project, repo] of [
+      ['Element Lab', 'element-lab'], ['Arcade', 'arcade'], ["Kiran's Paper", 'kindle-paper'],
+    ]) {
+      const source = page.getByRole('link', { name: 'Source for ' + project, exact: true });
+      assert.equal(await source.getAttribute('href'), 'https://github.com/kiranyarlagadda/' + repo);
+    }
+    if (name === 'desktop') {
+      const rows = await cards.evaluateAll(elements => elements.map(card => ({
+        top: card.offsetTop, actions: card.querySelector('.actions').getBoundingClientRect().bottom,
+      })));
+      for (const [i, card] of rows.entries()) {
+        if (i && card.top === rows[i - 1].top) {
+          assert.ok(Math.abs(card.actions - rows[i - 1].actions) < 1, 'Card actions should line up');
+        }
+      }
+    }
+    if (options.hasTouch) {
+      const width = options.viewport.width;
+      const layout = await cards.evaluateAll(elements => {
+        const grid = document.querySelector('.grid').getBoundingClientRect();
+        return {
+          scrollWidth: Math.max(document.body.scrollWidth, document.documentElement.scrollWidth),
+          cardsFit: elements.every(card => {
+            const rect = card.getBoundingClientRect();
+            return rect.left >= grid.left && rect.right <= grid.right;
+          }),
+        };
+      });
+      assert.ok(layout.scrollWidth <= width, `Projects scroll width ${layout.scrollWidth} exceeds ${width}px`);
+      assert.ok(layout.cardsFit, `Project cards extend beyond the grid at ${width}px`);
+    }
     await page.getByRole('link', { name: 'Open the lab' }).focus();
     const active = () => page.evaluate(() => document.documentElement.classList.contains('gl-ready'));
     assert.ok(!scripts.includes('/assets/cards.js'), 'legacy renderer starts itself');
@@ -139,6 +170,7 @@ async function main() {
     await check(browser, { name: 'reduced motion', options: { reducedMotion: 'reduce' } });
     await check(browser, { name: 'motion change during download', options: {}, delayCards: true });
     await check(browser, { name: 'touch', options: { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } } });
+    await check(browser, { name: 'narrow touch', options: { hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } } });
     await check(browser, { name: 'unavailable WebGL', options: {}, noGL: true });
     await check(browser, { name: 'failed module', options: {}, blockCards: true });
   } finally {
