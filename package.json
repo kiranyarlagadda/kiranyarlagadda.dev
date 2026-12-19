@@ -10,7 +10,7 @@
     "postbuild": "node tools/stamp-arcade.mjs"
   },
   "dependencies": {
-    "arcade": "github:kiranyarlagadda/arcade#v0.12.2",
+    "arcade": "github:kiranyarlagadda/arcade#v0.12.3",
     "element-lab": "github:kiranyarlagadda/element-lab#v0.4.0",
     "three": "^0.185.1"
   },
