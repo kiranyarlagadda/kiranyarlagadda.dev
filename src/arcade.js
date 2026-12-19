@@ -211,7 +211,6 @@ stage.addEventListener('game-ready', (event) => {
   endLoading();
   if (stateEl.dataset.state === 'loading') stateEl.textContent = stateEl.dataset.state = 'idle';
   gameTitleEl.textContent = meta.title;
-  buildControls(meta.params);
   byId('replay').hidden = typeof stage.game?.restart !== 'function';
   gearBtn.disabled = false;
   if (!drawerOpen && !gameEl.hidden && document.activeElement === document.body) stage.focus();
@@ -302,6 +301,17 @@ function setDrawer(open, immediate = false) {
   gearBtn.classList.toggle('is-active', open);
 
   if (open) {
+    // Volley reflects its menu settings on the element. Three cartridges
+    // keep sound local, so copy their toggle before reading the attributes.
+    const game = stage.getAttribute('name');
+    if (['switchyard', 'undertow', 'echo'].includes(game)) {
+      const toggle = stage.querySelector('button[data-action=sound], button.undertow-speaker');
+      const value = toggle?.getAttribute('aria-pressed');
+      if ((value === 'true' || value === 'false') && value !== stage.getAttribute('sound')) {
+        stage.setAttribute('sound', value);
+      }
+    }
+    buildControls(stage.paramSchema);
     // The element holds this pause across visibility changes. A game the
     // player already paused stays paused when the drawer closes. Blueprint owns
     // pointer lock and can be hosting a live match for other players.
@@ -345,11 +355,13 @@ addEventListener('keydown', (event) => {
 // single-panel layout did it, so adding a knob to a game makes a control
 // appear here with no changes to this file.
 
+const aimRawControls = ['sensitivity', 'crosshair'];
+
 function buildControls(schema) {
+  const touchAim = isTouch && stage.getAttribute('name') === 'aim';
   const entries = Object.entries(schema ?? {})
-    // Raw pointer capture is desktop-only, so there is nothing for a touch
-    // visitor to switch here. Drop the row rather than show a dead control.
-    .filter(([key]) => !(isTouch && key === 'input'))
+    // Touch Aim has no raw pointer capture or associated settings.
+    .filter(([key]) => !touchAim || (key !== 'input' && !aimRawControls.includes(key)))
     // `nick` is the wire attribute behind the `name` control below, not its
     // own row: Blueprint's `name` param wants the label "Name" but the
     // element already owns the `name` attribute to pick the game, so the
@@ -435,12 +447,11 @@ function buildControls(schema) {
   refreshDependentControls();
 }
 
-// Sensitivity and crosshair style only matter once the pointer is captured
-// raw, so grey them out otherwise instead of letting a visitor turn knobs
-// that are quietly connected to nothing.
+// Only Aim ties these controls to its input selector.
 function refreshDependentControls() {
+  if (stage.getAttribute('name') !== 'aim' || isTouch) return;
   const usingRaw = (stage.getAttribute('input') ?? stage.paramSchema?.input?.default) === 'raw';
-  for (const key of ['sensitivity', 'crosshair']) {
+  for (const key of aimRawControls) {
     const row = controlsEl.querySelector(`[data-key="${key}"]`);
     if (!row) continue;
     row.classList.toggle('is-disabled', !usingRaw);
@@ -452,7 +463,8 @@ function resetControls() {
   const schema = stage.paramSchema ?? {};
   // Blueprint's player name uses nick. Removing name would unload the game.
   for (const key of Object.keys(schema)) {
-    if (key !== 'name') stage.removeAttribute(key);
+    if (key === 'sound') stage.setAttribute(key, String(soundEnabled()));
+    else if (key !== 'name') stage.removeAttribute(key);
   }
   buildControls(schema);
 }

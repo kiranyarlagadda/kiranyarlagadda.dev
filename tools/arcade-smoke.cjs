@@ -52,9 +52,79 @@ async function checkDrawer(page) {
   console.log('Drawer passed for eight timed games, manual pause and navigation');
 }
 
+async function checkSoundReset(page) {
+  const cabinet = page.locator('#cabSound');
+  const sound = page.locator('#drawer input[data-key=sound]');
+  // SW-022: each cabinet preference opposes the cartridge default.
+  for (const [game, enabled] of [['echo', false], ['chess', true]]) {
+    if (await cabinet.getAttribute('aria-pressed') !== String(enabled)) await cabinet.click();
+    assert.equal(await cabinet.getAttribute('aria-pressed'), String(enabled));
+    await page.goto(url + '#' + game);
+    await page.waitForSelector('#stage[name="' + game + '"]');
+    await page.click('#gear:enabled');
+    assert.equal(await sound.isChecked(), enabled, game + ' ignored cabinet sound at launch');
+
+    // Reset both an untouched setting and a local override.
+    for (const override of [false, true]) {
+      if (override) await sound.setChecked(!enabled);
+      await page.click('#reset');
+      assert.equal(await sound.isChecked(), enabled, game + ' reset showed the wrong sound setting');
+      assert.equal(await page.getAttribute('#stage', 'sound'), String(enabled), game + ' reset lost cabinet sound');
+    }
+    await page.click('#drawerClose');
+    await page.click('#back');
+    await page.waitForSelector('#select');
+    assert.equal(await cabinet.getAttribute('aria-pressed'), String(enabled), game + ' changed cabinet sound');
+  }
+}
+
+async function checkSettings(page, touch) {
+  const control = key => page.locator('#drawer :is(input,select)[data-key="' + key + '"]');
+  for (const game of ['switchyard', 'undertow', 'echo']) {
+    await page.goto(url + '#' + game);
+    const toggle = page.locator('#stage[name="' + game + '"] :is(button[data-action=sound],button.undertow-speaker)');
+    await toggle.click();
+    await page.click('#gear');
+    assert(await control('sound').isChecked(), game + ' local sound missing');
+    await control('sound').uncheck();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false', game + ' ignored drawer mute');
+    await page.click('#drawerClose');
+  }
+  await page.goto(url + '#aim');
+  await page.waitForSelector('#stage[name=aim]');
+  await page.click('#gear');
+  if (touch) {
+    for (const key of ['input', 'sensitivity', 'crosshair']) assert.equal(await control(key).count(), 0, key);
+  } else {
+    assert(await control('sensitivity').isDisabled());
+    await control('input').selectOption('raw');
+    assert(await control('sensitivity').isEnabled());
+    assert(await control('crosshair').isEnabled());
+    await page.goto(url + '#blueprint');
+    await page.waitForSelector('#stage[name=blueprint]');
+    await page.click('#gear');
+    assert(await control('sensitivity').isEnabled(), 'Blueprint sensitivity disabled');
+    await control('sensitivity').press('ArrowRight');
+    assert.equal(await page.getAttribute('#stage', 'sensitivity'), '1.05');
+  }
+  await page.goto(url + '#volley');
+  await page.selectOption('#stage select[data-param=mode]', 'local');
+  await page.selectOption('#stage select[data-param=target]', '5');
+  await page.click('#stage [data-action=sound]');
+  await page.click('#gear');
+  assert.equal(await control('mode').inputValue(), 'local');
+  assert.equal(await control('target').inputValue(), '5');
+  assert(await control('sound').isChecked());
+  await page.click('#drawerClose');
+  await page.click('#stage [data-action=sound]');
+  await page.click('#gear');
+  assert.equal(await control('sound').isChecked(), false);
+}
+
 async function check(browser, width) {
   const page = await browser.newPage({
     viewport: { width, height: width === 320 ? 568 : 800 },
+    hasTouch: width === 320,
     reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(8000);
@@ -113,6 +183,11 @@ async function check(browser, width) {
     await page.waitForSelector('#select');
     assert.equal(await page.getAttribute('#stage', 'name'), null);
     if (width === 1100) await checkDrawer(page);
+    await page.goto(url);
+    await page.waitForSelector('#select');
+    await checkSettings(page, width === 320);
+    await page.goto(url);
+    await checkSoundReset(page);
     assert.deepEqual(errors, []);
     console.log('Cabinet passed at ' + width + 'px');
   } finally {
